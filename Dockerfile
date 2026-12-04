@@ -7,8 +7,10 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 
 FROM base AS deps
-COPY requirements.txt .
-RUN pip install --no-compile -r requirements.txt
+# COPY requirements.txt .
+# RUN pip install --no-compile -r requirements.txt
+COPY requirements-api.txt .
+RUN pip install --no-compile -r requirements-api.txt
 
 FROM deps AS runtime
 COPY app/ app/
