@@ -148,8 +148,8 @@ stages:
       nfiles: 3
     - path: ops/scripts/merge_feedback.py
       hash: md5
-      md5: 0cf7c4df350a672d29616466c73e7d81
-      size: 3085
+      md5: 63dd55f307532500f1f64c493dbaffff
+      size: 3008
     outs:
     - path: data/processed/merge_report.json
       hash: md5

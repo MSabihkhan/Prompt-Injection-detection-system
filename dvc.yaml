@@ -49,8 +49,7 @@ stages:
     outs:
       - data/processed/train_final.csv
     metrics:
-      - data/processed/merge_report.json:
-          cache: false
+      - data/processed/merge_report.json  # cached + pushed: data/ is gitignored, so CI must pull it
 
   validate:
     cmd: python app/validate.py
