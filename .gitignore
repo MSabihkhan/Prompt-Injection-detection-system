@@ -23,3 +23,6 @@ model/
 ops/.env.ops
 
 .venv-evidently
+
+# Uncropped screenshots (browser tabs/bookmarks); the cropped ones are used in the report
+docs/
