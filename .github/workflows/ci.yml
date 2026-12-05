@@ -1,8 +1,7 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
+  push:          # every branch: lint, tests, data check and Docker build/smoke test on each push
   pull_request:
 
 jobs:

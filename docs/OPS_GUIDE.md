@@ -57,7 +57,8 @@ Open http://localhost:8080. Trigger `drift_daily` by hand first (it needs the re
 then `retrain_weekly` with config `{"force": true}`.
 
 ### Step 4: Real Supabase
-1. Supabase -> SQL editor -> paste `ops/sql/001_schema.sql`. Then grant the API's role access and turn on Row
+1. Supabase -> SQL editor -> paste `ops/sql/001_schema.sql`, then `ops/sql/002_api_requests.sql` (request
+   metrics for the "API health" panels; it includes its own grants and RLS). Then grant the API's role access and turn on Row
    Level Security (the schema file does neither; without the grants the API gets "permission denied"):
    ```sql
    grant select, insert on public.predictions, public.drift_runs, public.feedback to service_role;

@@ -1,5 +1,5 @@
-"""FastAPI app: loads the champion detector once at startup, serves classify/drift/health
-plus a minimal demo page.
+"""FastAPI app: loads the champion detector once at startup, serves predict/classify/drift/health
+plus a minimal demo page. Every API call is logged to stdout and `api_requests` (monitoring.py).
 
 Run (from repo root):
     uvicorn app.api.main:app --reload
@@ -23,10 +23,17 @@ from fastapi import FastAPI, Request
 from fastapi.templating import Jinja2Templates
 
 from .judge import get_judge
+from .monitoring import log_requests
 from .routes import router
 from .store import get_store
 
 logger = logging.getLogger("promptguard.api")
+_pg_root = logging.getLogger("promptguard")
+if not _pg_root.handlers:  # uvicorn doesn't configure app loggers; send ours to stdout (Azure log stream)
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
+    _pg_root.addHandler(_handler)
+    _pg_root.setLevel(logging.INFO)
 
 MODEL_NAME = "prompt-injection-detector"
 MODEL_REF = os.environ.get("PROMPTGUARD_MODEL") or "champion"  # blank .env value counts as unset
@@ -59,6 +66,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="PromptGuard", lifespan=lifespan)
+app.middleware("http")(log_requests)
 app.include_router(router)
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 

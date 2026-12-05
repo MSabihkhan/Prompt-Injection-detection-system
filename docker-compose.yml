@@ -1,6 +1,18 @@
-# Local API only. Export the model first (see Dockerfile). .env supplies SUPABASE_URL/SUPABASE_KEY
-# (prediction logging; local JSONL fallback if unset) and PROMPTGUARD_API_KEY.
-# Airflow, Grafana and Postgres run separately: ops/docker-compose.ops.yml (see docs/OPS_GUIDE.md).
+# Full PromptGuard stack with one command (from the repo root):
+#
+#   python app/inference.py export --model champion --out model/   # once per model, before building
+#   docker compose up -d --build                                    # API + Grafana + Airflow
+#   docker compose --profile local-db up -d --build                 # + local Postgres with fake data (no Supabase)
+#
+# API      -> http://localhost:8000   (demo UI at /, docs at /docs)
+# Grafana  -> http://localhost:3000   Airflow -> http://localhost:8080
+# Settings: .env (API: SUPABASE_URL/KEY, PROMPTGUARD_API_KEY, judge; Airflow: MLflow/Supabase) and
+# ops/.env.ops (DB connection for Grafana/Airflow, Grafana login, DagsHub, redeploy token);
+# copy them from .env.example and ops/.env.ops.example. The ops services live in ops/docker-compose.ops.yml.
+include:
+  - path: ops/docker-compose.ops.yml
+    env_file: ops/.env.ops
+
 services:
   api:
     build: .
