@@ -20,7 +20,7 @@ from .schemas import (
     DriftResponse,
     HealthResponse,
 )
-from .store import make_prediction_row
+from .store import make_feedback_row, make_prediction_row
 
 logger = logging.getLogger("promptguard.api")
 router = APIRouter()
@@ -44,6 +44,13 @@ def _classify(det, texts: list[str], endpoint: str, request: Request, tasks: Bac
     rows = [make_prediction_row(endpoint, t, r, det.threshold, det.meta.get("version"), per_text_ms)
             for t, r in zip(texts, results)]
     tasks.add_task(_log_predictions, request.app.state.store, rows)
+
+    judge = request.app.state.judge
+    if judge is not None:
+        for text, result in zip(texts, results):
+            if judge.sampled():
+                tasks.add_task(_judge_prediction, judge, request.app.state.store, text,
+                               result["label"], det.meta.get("version"))
     return results
 
 
@@ -53,6 +60,16 @@ def _log_predictions(store, rows: list[dict]) -> None:
         store.insert("predictions", rows)
     except Exception:
         logger.exception("Failed to log %d prediction(s)", len(rows))
+
+
+def _judge_prediction(judge, store, text: str, predicted_label: int, model_version) -> None:
+    # Only disagreements are stored: they are the examples retraining can learn from.
+    try:
+        correct = judge.label(text)
+        if correct is not None and correct != predicted_label:
+            store.insert("feedback", [make_feedback_row(text, predicted_label, correct, model_version)])
+    except Exception:
+        logger.exception("LLM judge failed; prediction not re-labelled")
 
 
 @router.get("/health", response_model=HealthResponse)

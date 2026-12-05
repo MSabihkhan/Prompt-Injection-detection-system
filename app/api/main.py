@@ -6,7 +6,8 @@ Run (from repo root):
 Env (read from .env in the repo root if present, via python-dotenv):
     PROMPTGUARD_MODEL   registry ref or local dir (default: champion)
     PROMPTGUARD_API_KEY required in X-API-Key header if set; unset disables auth (dev only)
-    SUPABASE_URL / SUPABASE_KEY  storage for predictions/drift_runs; local files if unset
+    SUPABASE_URL / SUPABASE_KEY  storage for predictions/drift_runs/feedback; local files if unset
+    PROMPTGUARD_JUDGE=1 (+ OPENROUTER_API_KEY)  LLM judge writes disagreements to feedback (see judge.py)
 """
 import logging
 import os
@@ -21,6 +22,7 @@ load_dotenv()  # reads .env into os.environ; must run before reading env vars be
 from fastapi import FastAPI, Request
 from fastapi.templating import Jinja2Templates
 
+from .judge import get_judge
 from .routes import router
 from .store import get_store
 
@@ -35,6 +37,7 @@ TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 async def lifespan(app: FastAPI):
     app.state.model_name = MODEL_NAME
     app.state.store = get_store()
+    app.state.judge = get_judge()  # None unless PROMPTGUARD_JUDGE=1
     if os.environ.get("PROMPTGUARD_SKIP_MODEL_LOAD") == "1":
         # Tests set this and inject their own stub detector; avoids a real registry round-trip
         # (DagsHub is the only registry — no local fallback to load instead).

@@ -1,4 +1,4 @@
-"""DB access for the API: predictions, drift_runs (schema: ops/sql/001_schema.sql).
+"""DB access for the API: predictions, drift_runs, feedback (schema: ops/sql/001_schema.sql).
 Uses Supabase if SUPABASE_URL/SUPABASE_KEY are set, else one JSONL file per table under reports/
 (dev fallback, gitignored). Swap the backend here only.
 """
@@ -59,6 +59,16 @@ def get_store() -> Store:
     if url and key:
         return SupabaseStore(url, key)
     return LocalFileStore()
+
+
+def make_feedback_row(text: str, predicted_label: int, correct_label: int, model_version: str | int | None) -> dict:
+    # Stores prompt text on purpose: retraining needs it. Written only by the opt-in LLM judge.
+    return {
+        "text": text,
+        "predicted_label": predicted_label,
+        "correct_label": correct_label,
+        "model_version": str(model_version) if model_version is not None else None,
+    }
 
 
 def make_prediction_row(endpoint: str, text: str, result: dict, threshold: float,
