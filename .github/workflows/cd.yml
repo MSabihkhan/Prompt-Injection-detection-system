@@ -1,18 +1,15 @@
 # Deploy to Azure after CI passes on main: build the image (with the champion model baked in),
 # push it to Azure Container Registry (ACR), and roll it out to Azure Container Apps.
 #
-# DISABLED (`if: false` on the job) until the Azure resources exist. To enable:
-#   1. Create a resource group, an ACR, and a Container App (ingress on port 8000).
-#   2. Set the app's runtime secrets on the Container App itself (or as Key Vault references),
-#      never in this workflow: SUPABASE_URL, SUPABASE_KEY, PROMPTGUARD_API_KEY.
-#   3. Create an Entra ID app registration with a federated credential for this repo's `main`
-#      branch (OIDC, so no client secret is stored). Give it AcrPush on the ACR and
-#      Contributor on the Container App.
-#   4. Add these repo secrets: AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID,
-#      ACR_NAME, AZURE_RESOURCE_GROUP, AZURE_CONTAINERAPP_NAME
-#      (MLFLOW_TRACKING_URI/USERNAME/PASSWORD already exist for CI).
-#   5. Replace `if: false` below with
-#      `if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'`.
+# Requirements (Azure side, set up once):
+#   - Resource group, ACR and a Container App (ingress on port 8000) that pulls from that ACR.
+#   - App runtime secrets live on the Container App (or Key Vault references), never in this
+#     workflow: SUPABASE_URL, SUPABASE_KEY, PROMPTGUARD_API_KEY (+ OPENROUTER_API_KEY and
+#     PROMPTGUARD_JUDGE=1 for the LLM judge).
+#   - An Entra ID app registration with a federated credential for this repo's `main` branch
+#     (OIDC, so no client secret is stored), with AcrPush on the ACR and Contributor on the app.
+# Repo secrets: AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, ACR_NAME,
+#   AZURE_RESOURCE_GROUP, AZURE_CONTAINERAPP_NAME, plus MLFLOW_TRACKING_URI/USERNAME/PASSWORD (CI).
 #
 # Triggers: CI passing on main; manual run (Actions tab); and `model-promoted`, sent by the Airflow
 # retrain_weekly DAG after a new champion is promoted, so the new model ships without a code change.
@@ -37,7 +34,8 @@ concurrency:
 
 jobs:
   deploy:
-    if: false
+    # CI-triggered runs deploy only if CI passed; manual and model-promoted runs always deploy.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     env:
       MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI }}

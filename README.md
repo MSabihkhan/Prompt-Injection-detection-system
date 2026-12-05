@@ -93,7 +93,7 @@ app/            download -> preprocess -> split -> validate -> train -> eval (st
 app/api/        FastAPI service (routes, schemas, auth, store, demo page)
 ops/            Airflow DAGs, drift check, Grafana dashboard, SQL schema, config
 tests/          pytest suite (API tests use a stub model, no registry needed)
-.github/        CI (lint, tests, Docker smoke test) and CD (Azure Container Apps deploy, currently disabled)
+.github/        CI (lint, tests, Docker smoke test) and CD (deploy to Azure Container Apps after CI passes)
 ```
 
 ## Team
