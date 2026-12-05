@@ -294,3 +294,13 @@ def test_endpoint_crash_is_logged_as_500(store):
                 break
             time.sleep(0.02)
     assert store.tables["api_requests"][0]["status_code"] == 500
+
+
+def test_demo_page_shows_key_field_only_when_auth_is_on(client, monkeypatch):
+    from app.api import auth
+
+    page = client.get("/").text
+    assert 'id="apikey"' not in page and 'fetch("/predict"' in page
+    monkeypatch.setattr(auth, "API_KEY", "secret")
+    page = client.get("/").text
+    assert 'id="apikey"' in page and "secret" not in page  # field shown, key never embedded

@@ -22,6 +22,7 @@ load_dotenv()  # reads .env into os.environ; must run before reading env vars be
 from fastapi import FastAPI, Request
 from fastapi.templating import Jinja2Templates
 
+from . import auth
 from .judge import get_judge
 from .monitoring import log_requests
 from .routes import router
@@ -73,4 +74,6 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
 @app.get("/")
 def demo(request: Request):
-    return templates.TemplateResponse(request, "index.html", {"model_name": MODEL_NAME})
+    # The key field shows only when auth is on; the key is typed by the user, never embedded in the page.
+    return templates.TemplateResponse(request, "index.html", {"model_name": MODEL_NAME,
+                                                              "auth_required": auth.API_KEY is not None})
