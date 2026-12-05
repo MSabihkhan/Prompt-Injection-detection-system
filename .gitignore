@@ -23,3 +23,11 @@ model/
 ops/.env.ops
 
 .venv-evidently
+
+# docs/ (report, screenshots, submission zip) stays local, except what the README shows or links
+docs/*
+!docs/architecture.png
+!docs/database_tables.png
+!docs/architecture.drawio
+!docs/database_tables.drawio
+!docs/OPS_GUIDE.md

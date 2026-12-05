@@ -31,19 +31,6 @@ is planned. Scope: English, direct prompts, binary labels.
 
 Editable source: [docs/architecture.drawio](docs/architecture.drawio) (open in draw.io / diagrams.net).
 
-The core loop, simplified:
-
-```mermaid
-flowchart LR
-    A["1. Client<br/>sends prompt"] --> B["2. PromptGuard API<br/>classifies it"]
-    B --> C[("3. Supabase<br/>logs result")]
-    C --> D["4. Airflow<br/>daily drift check"]
-    D -->|"drift found"| E["5. Airflow<br/>retrain + eval gates"]
-    E --> F[("6. MLflow registry<br/>new champion")]
-    F -->|"redeploy"| B
-    C --> G["Grafana<br/>dashboard"]
-```
-
 **How it flows**
 
 1. A client sends a prompt to `POST /predict`.
@@ -60,6 +47,15 @@ flowchart LR
 
 Every push runs CI (lint, tests, DVC data check, Docker build and smoke test); when CI passes on `main`,
 CD deploys to Azure Container Apps.
+
+## Entity relationship diagram
+
+The four Supabase tables ([docs/database_tables.drawio](docs/database_tables.drawio), SQL in `ops/sql/`).
+`predictions` never stores prompt text, only `feedback` does, because retraining needs it.
+The tables have no foreign keys. The dashed crow's foot lines show how rows relate: one API call logs zero or more
+predictions, drift checks summarise recent predictions, and feedback rows carry the `model_version` they correct.
+
+![PromptGuard entity relationship diagram](docs/database_tables.png)
 
 ## API
 
