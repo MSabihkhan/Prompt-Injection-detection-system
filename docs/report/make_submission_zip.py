@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 ROLLS = ["23L-0654", "23L-3019", "23L-0752"]  # Sabih, Munam, Fatima
 OUT = ROOT / "docs" / "report" / f"{'_'.join(ROLLS)}_Phase2.zip"
-EXTRA = ["docs/architecture.png", "docs/architecture.svg",
+EXTRA = ["docs/architecture.png", "docs/architecture.drawio",
          "docs/report/PromptGuard_Phase2_Report.pdf", "docs/report/PromptGuard_Report.pdf"]
 BLOCKED_SUFFIXES = {".skops", ".pkl", ".joblib", ".pt", ".bin", ".safetensors", ".onnx", ".zip"}
 MAX_BYTES = 5 * 1024 * 1024
