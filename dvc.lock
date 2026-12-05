@@ -54,13 +54,17 @@ stages:
     deps:
     - path: app/validate.py
       hash: md5
-      md5: 6d62fff8e58c37b3205037b49d5486c0
-      size: 2010
+      md5: 648b1190fb350ac4ce835aa527d53773
+      size: 2154
     - path: data/processed/splits
       hash: md5
       md5: 1e7a9aebe36b705e5f17250c799a0576.dir
       size: 3944247
       nfiles: 3
+    - path: data/processed/train_final.csv
+      hash: md5
+      md5: 957d11831de1e7084df870d3da22ad89
+      size: 2679666
     outs:
     - path: data/processed/validation.json
       hash: md5
@@ -110,3 +114,48 @@ stages:
       hash: md5
       md5: 8892c97774004dd14746fdd700f7de03
       size: 363
+  export_feedback:
+    cmd: python -m ops.scripts.export_feedback --snapshot none --days 30
+    deps:
+    - path: ops/scripts/export_feedback.py
+      hash: md5
+      md5: 4ad3c5f80c49b00c81788ebb0194b20f
+      size: 2930
+    params:
+      params.yaml:
+        feedback.since_days: 30
+        feedback.snapshot: none
+    outs:
+    - path: data/feedback/feedback.csv
+      hash: md5
+      md5: 7e12a0570231132804754d1b2fd4814e
+      size: 12
+  merge_feedback:
+    cmd: python -m ops.scripts.merge_feedback
+    deps:
+    - path: app/preprocess.py
+      hash: md5
+      md5: 436aa81d92f51ab38a50d6dc5deebb97
+      size: 2892
+    - path: data/feedback/feedback.csv
+      hash: md5
+      md5: 7e12a0570231132804754d1b2fd4814e
+      size: 12
+    - path: data/processed/splits
+      hash: md5
+      md5: 1e7a9aebe36b705e5f17250c799a0576.dir
+      size: 3944247
+      nfiles: 3
+    - path: ops/scripts/merge_feedback.py
+      hash: md5
+      md5: 0cf7c4df350a672d29616466c73e7d81
+      size: 3085
+    outs:
+    - path: data/processed/merge_report.json
+      hash: md5
+      md5: 628d992a8e36f8c01d6353c7f5216ad4
+      size: 147
+    - path: data/processed/train_final.csv
+      hash: md5
+      md5: 957d11831de1e7084df870d3da22ad89
+      size: 2679666

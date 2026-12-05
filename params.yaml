@@ -1,0 +1,4 @@
+feedback:
+  snapshot: none   # ISO-8601 cutoff for exporting the feedback table; 'none' = no feedback, no DB access.
+                   # The retrain DAG sets this to the run time, which re-runs export_feedback.
+  since_days: 30   # only feedback created within N days before the snapshot

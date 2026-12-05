@@ -1,4 +1,4 @@
-"""Build the drift reference (text_length, score) from the TRAIN split, scored by a model.
+"""Build the drift reference (text_length, score) from the training data, scored by a model.
 
 Run after each promotion so the reference matches the model in production:
     python -m ops.scripts.build_reference --model champion
@@ -22,7 +22,7 @@ def main(argv=None) -> int:
     ap.add_argument("--no-model", action="store_true", help="lengths only (score column left empty)")
     args = ap.parse_args(argv)
 
-    train = pd.read_csv(ROOT / "data" / "processed" / "splits" / "train.csv")
+    train = pd.read_csv(ROOT / "data" / "processed" / "train_final.csv")  # what the model was trained on
     ref = pd.DataFrame({"text_length": train["text"].astype(str).str.len()})
     if args.no_model:
         ref["score"] = float("nan")

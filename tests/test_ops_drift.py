@@ -56,3 +56,19 @@ def test_merge_feedback_rules():
     assert "leaky" not in got                 # no val/test leakage
     assert "dup" not in got                   # conflicting votes dropped
     assert stats["dropped_conflict"] == 2 and stats["dropped_leak"] == 1
+
+
+def test_merge_without_feedback_keeps_train_unchanged():
+    train = pd.DataFrame({"text": ["a", "b"], "label": [0, 1]})
+    merged, stats = merge(train, set(), pd.DataFrame(columns=["text", "label"]))
+    assert merged.equals(train) and stats["added_or_updated"] == 0
+
+
+def test_export_without_snapshot_writes_empty_file_and_never_touches_db(tmp_path, monkeypatch):
+    from ops.scripts import export_feedback
+
+    monkeypatch.setattr(export_feedback, "ROOT", tmp_path)
+    monkeypatch.setattr(export_feedback, "fetch", lambda *a: (_ for _ in ()).throw(AssertionError("DB used")))
+    assert export_feedback.main(["--snapshot", "none", "--out", "fb.csv"]) == 0
+    out = pd.read_csv(tmp_path / "fb.csv")
+    assert list(out.columns) == ["text", "label"] and out.empty

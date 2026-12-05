@@ -27,11 +27,37 @@ stages:
     outs:
       - data/processed/splits
 
+  # Feedback snapshot (params.yaml). snapshot=none writes an empty file with no DB access;
+  # the retrain DAG sets a timestamp, which re-runs this stage against the feedback table.
+  export_feedback:
+    cmd: python -m ops.scripts.export_feedback --snapshot ${feedback.snapshot} --days ${feedback.since_days}
+    deps:
+      - ops/scripts/export_feedback.py
+    params:
+      - feedback.snapshot
+      - feedback.since_days
+    outs:
+      - data/feedback/feedback.csv
+
+  merge_feedback:
+    cmd: python -m ops.scripts.merge_feedback
+    deps:
+      - ops/scripts/merge_feedback.py
+      - app/preprocess.py
+      - data/processed/splits
+      - data/feedback/feedback.csv
+    outs:
+      - data/processed/train_final.csv
+    metrics:
+      - data/processed/merge_report.json:
+          cache: false
+
   validate:
     cmd: python app/validate.py
     deps:
       - app/validate.py
       - data/processed/splits
+      - data/processed/train_final.csv
     metrics:
       - data/processed/validation.json:
           cache: false
@@ -43,6 +69,7 @@ stages:
       - app/inference.py
       - app/preprocess.py
       - data/processed/splits
+      - data/processed/train_final.csv
       - data/processed/preprocess_report.json
       - data/processed/validation.json
     metrics:

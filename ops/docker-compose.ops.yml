@@ -64,6 +64,8 @@ services:
       PG_SSLMODE: ${PG_SSLMODE:-disable}
       DAGSHUB_USER: ${DAGSHUB_USER:-}
       DAGSHUB_TOKEN: ${DAGSHUB_TOKEN:-}
+      GITHUB_REPOSITORY: ${GITHUB_REPOSITORY:-}   # owner/name; retrain_weekly triggers cd.yml after a promotion
+      GH_DISPATCH_TOKEN: ${GH_DISPATCH_TOKEN:-}
     volumes:
       - ..:/opt/airflow/repo
       - airflowdata:/opt/airflow

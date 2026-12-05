@@ -35,6 +35,8 @@ require_tracking_uri()  # DagsHub is the only MLflow registry; fail fast if unse
 # ---------- Config (paths anchored to the repo, so cwd doesn't matter) ----------
 ROOT = Path(__file__).resolve().parent.parent
 SPLITS = ROOT / "data" / "processed" / "splits"
+TRAIN_FINAL = ROOT / "data" / "processed" / "train_final.csv"  # train split + merged feedback (merge_feedback stage)
+MERGE_REPORT = ROOT / "data" / "processed" / "merge_report.json"
 REPORT = ROOT / "data" / "processed" / "preprocess_report.json"
 DVC_LOCK = ROOT / "dvc.lock"
 SUMMARY = ROOT / "reports" / "train.json"  # DVC output of the train stage; eval depends on it
@@ -80,12 +82,26 @@ EXPERIMENTS = [
 ]
 
 
-def dvc_md5() -> str:
-    """md5 of the train/val/test splits as recorded by the `split` stage in dvc.lock."""
+def lock_md5(stage: str, path: str) -> str:
+    """md5 of a stage output as recorded in dvc.lock (written as soon as that stage finishes)."""
     if not DVC_LOCK.exists():
         return "unknown"
-    outs = yaml.safe_load(DVC_LOCK.read_text()).get("stages", {}).get("split", {}).get("outs", [])
-    return next((o["md5"] for o in outs if o["path"] == "data/processed/splits"), "unknown")
+    outs = yaml.safe_load(DVC_LOCK.read_text()).get("stages", {}).get(stage, {}).get("outs", [])
+    return next((o["md5"] for o in outs if o["path"] == path), "unknown")
+
+
+def dvc_md5() -> str:
+    """md5 of the train/val/test splits (the base data version)."""
+    return lock_md5("split", "data/processed/splits")
+
+
+def data_tags() -> dict:
+    """Links an MLflow run to the exact data it used: base splits + the merged training set."""
+    merged = json.loads(MERGE_REPORT.read_text()) if MERGE_REPORT.exists() else {}
+    return {"data_dvc_md5": dvc_md5(),
+            "train_data_md5": lock_md5("merge_feedback", "data/processed/train_final.csv"),
+            "feedback_rows": str(merged.get("added_or_updated", 0)),
+            "split_seed": str(SPLIT_SEED)}
 
 
 def build_pipe(feat, model) -> Pipeline:
@@ -132,7 +148,7 @@ def sweep(train, val):
         pipe = build_pipe(feat, model)
 
         with mlflow.start_run(run_name=name) as run:
-            mlflow.set_tags({"data_dvc_md5": dvc_md5(), "split_seed": str(SPLIT_SEED), "stage": "sweep"})
+            mlflow.set_tags({**data_tags(), "stage": "sweep"})
             mlflow.log_dict(REPORT_DATA, "preprocess_report.json")
             log_params(model, feat, n_train=len(train), n_val=len(val))
 
@@ -164,8 +180,7 @@ def train_final(best, leaderboard, train, val, test):
     final.fit(train_val["text"], train_val["label"])
 
     with mlflow.start_run(run_name=f"FINAL_{best['run']}") as run:
-        mlflow.set_tags({"data_dvc_md5": dvc_md5(), "split_seed": str(SPLIT_SEED),
-                         "stage": "final", "selected_from": best["run_id"]})
+        mlflow.set_tags({**data_tags(), "stage": "final", "selected_from": best["run_id"]})
         mlflow.log_dict(REPORT_DATA, "preprocess_report.json")
         log_params(model, feat, n_train=len(train_val), n_test=len(test))
 
@@ -189,7 +204,7 @@ def train_final(best, leaderboard, train, val, test):
     SUMMARY.write_text(json.dumps({
         "model": best["run"], "run_id": run.info.run_id,
         "registered_version": str(info.registered_model_version),
-        "data_dvc_md5": dvc_md5(), **metrics,
+        **data_tags(), **metrics,
     }, indent=2))
 
 
@@ -197,7 +212,8 @@ def main():
     mlflow.set_experiment(EXPERIMENT)
     print(f"Tracking URI: {mlflow.get_tracking_uri()}")
 
-    train, val, test = (pd.read_csv(SPLITS / f"{s}.csv") for s in ("train", "val", "test"))
+    train = pd.read_csv(TRAIN_FINAL)
+    val, test = (pd.read_csv(SPLITS / f"{s}.csv") for s in ("val", "test"))
 
     leaderboard = sweep(train, val)
     cols = ["run", "val_f1", "val_recall", "val_precision", "val_roc_auc"]
