@@ -1,5 +1,7 @@
 """Data checks that must pass before training (DVC stage `validate`).
 
+"train" is train_final.csv (base train split + merged feedback), the set training actually uses.
+
 Fails (exit 1) on: missing columns, null/empty text, labels outside {0, 1}, a split missing a
 class, too few rows, or the same prompt appearing in more than one split (leakage).
 Writes data/processed/validation.json either way.
@@ -11,7 +13,6 @@ from pathlib import Path
 import pandas as pd
 
 PROCESSED = Path(__file__).resolve().parent.parent / "data" / "processed"
-SPLITS = ("train", "val", "test")
 MIN_ROWS = {"train": 1000, "val": 200, "test": 200}
 
 
@@ -38,7 +39,8 @@ def validate(splits: dict[str, pd.DataFrame]) -> dict:
 
 
 def main() -> int:
-    splits = {s: pd.read_csv(PROCESSED / "splits" / f"{s}.csv") for s in SPLITS}
+    splits = {"train": pd.read_csv(PROCESSED / "train_final.csv"),
+              **{s: pd.read_csv(PROCESSED / "splits" / f"{s}.csv") for s in ("val", "test")}}
     result = validate(splits)
     (PROCESSED / "validation.json").write_text(json.dumps(result, indent=2))
     for name, ok in result["checks"].items():

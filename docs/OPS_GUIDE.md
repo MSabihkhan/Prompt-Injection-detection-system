@@ -11,9 +11,11 @@
 | Airflow | Weekly retrain DAG, daily drift DAG | `ops/airflow/` |
 | Helpers | Fake data, feedback export/merge, reference builder | `ops/scripts/` |
 
-Flow: API writes `predictions` + `feedback` -> Grafana charts them -> daily `drift_daily` DAG compares recent
-`predictions` with the training reference -> on drift it triggers `retrain_weekly` -> that exports feedback,
-merges it into the TRAIN split, runs `app/train.py`, then `app/eval.py --promote` (the existing gates decide).
+Flow: API writes `predictions` (and, once the LLM judge exists, `feedback`) -> Grafana charts them -> daily
+`drift_daily` DAG compares recent `predictions` with the training reference -> on drift it triggers
+`retrain_weekly` -> in its own copy of the repo it sets `feedback.snapshot` in `params.yaml` and runs
+`dvc repro` (export_feedback -> merge_feedback -> validate -> train), `dvc push`es that data version, runs
+`app/eval.py` (the existing gates decide promotion) and, after a promotion, triggers `cd.yml` to redeploy.
 
 ## 2. Setup (Windows, from the repo root)
 
@@ -93,15 +95,17 @@ Inside Docker this is already set up (`/home/airflow/ev-venv`). Without it the d
    needs no change. Users no longer submit feedback: the `/feedback` route and the demo page's Correct/Wrong
    buttons were removed. The table stays because retraining reads it. A planned LLM judge will write rows where
    it disagrees with the model.
-3. **DVC versioning of retrained data. Still open.** The data now comes from a DVC pipeline (`dvc.yaml`, stages
-   download → preprocess → split → validate → train → eval; `data.dvc` is gone). `dvc pull --force` in the DAG
-   works the same way once `dvc push` has been run. `train.py` now records the md5 of the `split` stage output
-   from `dvc.lock`. `merge_feedback.py` still changes `train.csv` inside the container after the pull, so a
-   retrained model's recorded data version won't match its actual data. Options: make feedback merging a DVC
-   stage before `train`, or have retraining `dvc push` a new data version. Agree with Sabih.
-4. **Redeploy after promotion.** The DAG exports the new champion to `model/`. Shipping it is the CD workflow
-   (`.github/workflows/cd.yml`), which now targets Azure Container Apps and is disabled until the Azure
-   resources exist.
+3. **DVC versioning of retrained data. Done.** Feedback merging is now part of the DVC pipeline:
+   `export_feedback` (reads the table up to `feedback.snapshot` in `params.yaml`; `none` = empty file, no DB)
+   -> `merge_feedback` (writes `train_final.csv`; the splits are never modified) -> validate/train/eval use
+   `train_final.csv`. The retrain DAG works in its own copy (`/opt/airflow/work`), never in the mounted repo,
+   and `dvc push`es each data version. MLflow runs are tagged `data_dvc_md5` (splits), `train_data_md5`
+   (merged training set) and `feedback_rows`. Its `dvc.lock` is not committed to git; the md5 tags plus the
+   DagsHub cache identify the data.
+4. **Redeploy after promotion. Done (needs a token).** After a promotion, `retrain_weekly` sends a
+   `model-promoted` repository_dispatch to GitHub, which runs `cd.yml` (rebuild with the new champion,
+   redeploy). Set `GITHUB_REPOSITORY` and `GH_DISPATCH_TOKEN` in `ops/.env.ops`; without them the step is
+   skipped. Promotion itself still needs `retrain.promote: true` in `ops/config.yaml`.
 5. **Score range.** If the champion uses a decision-function score (not 0..1), the dashboard histogram and
    fake data still work, but PSI/KS operate on whatever scale the model produces. That is fine. The current
    champion family (`linearsvc_char`) does produce margins, not probabilities.

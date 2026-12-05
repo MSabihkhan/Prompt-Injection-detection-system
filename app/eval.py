@@ -33,7 +33,7 @@ from sklearn.metrics import (ConfusionMatrixDisplay, accuracy_score, average_pre
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
 
 from inference import MODEL_NAME, Detector, require_tracking_uri, resolve_version
-from train import EXPERIMENT, ROOT, SEED, SPLIT_SEED, SPLITS, dvc_md5
+from train import EXPERIMENT, ROOT, SEED, SPLIT_SEED, SPLITS, TRAIN_FINAL, dvc_md5
 
 require_tracking_uri()  # DagsHub is the only MLflow registry; fail fast if unset
 
@@ -194,7 +194,8 @@ def main(argv=None):
     if trained_md5 and trained_md5 != dvc_md5():
         print(f"WARNING: model trained on data {trained_md5}, current data is {dvc_md5()}")
 
-    train, val, test = (pd.read_csv(SPLITS / f"{s}.csv") for s in ("train", "val", "test"))
+    train = pd.read_csv(TRAIN_FINAL)  # what the model was trained on (train split + feedback)
+    val, test = (pd.read_csv(SPLITS / f"{s}.csv") for s in ("val", "test"))
     train_val = pd.concat([train, val], ignore_index=True)
 
     # 1. Threshold from out-of-fold scores (test untouched)
