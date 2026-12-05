@@ -24,5 +24,10 @@ ops/.env.ops
 
 .venv-evidently
 
-# Uncropped screenshots (browser tabs/bookmarks); the cropped ones are used in the report
-docs/
+# docs/ (report, screenshots, submission zip) stays local, except what the README shows or links
+docs/*
+!docs/architecture.png
+!docs/database_tables.png
+!docs/architecture.drawio
+!docs/database_tables.drawio
+!docs/OPS_GUIDE.md
