@@ -48,7 +48,8 @@ Supporting pieces not drawn: GitHub Actions CI (lint, tests, Docker smoke test) 
 
 | Method | Path | Purpose |
 |---|---|---|
-| `POST` | `/classify` | Classify one prompt (`{"text": "..."}`) |
+| `POST` | `/predict` | Classify one prompt (`{"text": "..."}`) |
+| `POST` | `/classify` | Same as `/predict` |
 | `POST` | `/classify/batch` | Classify up to 64 prompts (`{"texts": [...]}`) |
 | `GET` | `/drift?limit=N` | Latest drift-check results, newest first |
 | `GET` | `/health` | Service status and loaded model version |
@@ -80,7 +81,7 @@ dvc pull
 | Evaluate, gate and promote | `python app/eval.py --promote` |
 | Predict from the CLI | `python app/inference.py predict "text" --model champion` |
 | Run the API | `uvicorn app.api.main:app --reload` |
-| Run with Docker | `python app/inference.py export --model champion --out model/` then `docker compose up --build` |
+| Run the full stack (API, Grafana, Airflow) | `python app/inference.py export --model champion --out model/` then `docker compose up -d --build` (needs `.env` and `ops/.env.ops`) |
 | Tests | `pytest` |
 
 Without Supabase credentials the API writes to local JSONL files in `reports/` instead. The ops stack

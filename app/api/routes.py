@@ -88,6 +88,14 @@ def classify(body: ClassifyRequest, request: Request, tasks: BackgroundTasks):
     return _to_response(result, det)
 
 
+@router.post("/predict", response_model=ClassifyResponse, dependencies=[Depends(require_api_key)])
+def predict(body: ClassifyRequest, request: Request, tasks: BackgroundTasks):
+    """Same as /classify; the standard inference endpoint name."""
+    det = _require_detector(request)
+    result = _classify(det, [body.text], "predict", request, tasks)[0]
+    return _to_response(result, det)
+
+
 @router.post("/classify/batch", response_model=ClassifyBatchResponse, dependencies=[Depends(require_api_key)])
 def classify_batch(body: ClassifyBatchRequest, request: Request, tasks: BackgroundTasks):
     det = _require_detector(request)
